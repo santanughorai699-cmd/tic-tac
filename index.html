@@ -477,12 +477,12 @@
             gap: 8px;
         }
 
-        .shuffle-pulse {
-            animation: pulseFlash 0.45s ease;
+        .round-pulse {
+            animation: pulseFlash 0.4s ease;
         }
 
         @keyframes pulseFlash {
-            0% { opacity: 0.3; transform: scale(0.97); }
+            0% { opacity: 0.35; transform: scale(0.97); }
             100% { opacity: 1; transform: scale(1); }
         }
 
@@ -580,53 +580,41 @@
         }
 
         .game-footer {
-            display: grid;
-            grid-template-columns: 1.35fr 1fr;
+            display: flex;
+            flex-direction: column;
             gap: 10px;
         }
 
-        .btn-rematch {
-            background: var(--grid-red);
-            color: #ffffff;
-            border: none;
-            padding: 13px;
-            border-radius: 14px;
-            font-size: 0.9rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: transform 0.1s;
-        }
-
-        .btn-rematch:active {
-            transform: scale(0.97);
-        }
-
         .btn-reset-all {
+            width: 100%;
             background: var(--bg-elevated);
             color: var(--text-secondary);
             border: 1px solid var(--border-subtle);
-            padding: 13px;
+            padding: 12px;
             border-radius: 14px;
             font-size: 0.88rem;
             font-weight: 600;
             cursor: pointer;
         }
 
+        .btn-reset-all:active {
+            transform: scale(0.98);
+        }
+
         .btn-leave-room {
-            grid-column: 1 / -1;
+            width: 100%;
             background: rgba(239, 68, 68, 0.12);
             color: #f87171;
             border: 1px solid rgba(239, 68, 68, 0.25);
-            padding: 11px;
-            border-radius: 12px;
-            font-size: 0.86rem;
+            padding: 12px;
+            border-radius: 14px;
+            font-size: 0.88rem;
             font-weight: 700;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 6px;
-            margin-top: 2px;
         }
 
         .btn-leave-room:active {
@@ -660,14 +648,14 @@
         <section id="viewMenu">
             <div class="menu-hero">
                 <h1>Choose Game Mode</h1>
-                <p>X & O shuffle randomly every round</p>
+                <p>Select a mode to start playing</p>
             </div>
 
             <div class="mode-list">
                 <button class="mode-card" onclick="toggleAISetup()">
                     <div class="mode-info">
                         <h3>Solo vs Computer</h3>
-                        <span>Random 1st/2nd turn against smart AI</span>
+                        <span>Play against smart tactical AI</span>
                     </div>
                     <div class="mode-icon">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
@@ -807,7 +795,6 @@
             </div>
 
             <div class="game-footer">
-                <button class="btn-rematch" onclick="handleNextRoundClick()">Next Round (Shuffle)</button>
                 <button class="btn-reset-all" onclick="resetScores()">Reset Score</button>
                 <button class="btn-leave-room hidden" id="leaveRoomBtn" onclick="leaveOnlineRoom()">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -820,7 +807,7 @@
     <script>
         // Core Game State
         let board = ['', '', '', '', '', '', '', '', ''];
-        let currentTurnSymbol = 'X';
+        let activeTurnOwner = 'p1'; // 'p1' or 'p2' — completely independent of X or O!
         let p1Symbol = 'X';
         let p2Symbol = 'O';
         let gameActive = true;
@@ -829,6 +816,7 @@
         let isAITurn = false;
         let soundEnabled = true;
         let scores = { p1: 0, p2: 0, d: 0 };
+        let autoNextRoundTimer = null;
 
         // Online MQTT State
         let mqttClient = null;
@@ -837,7 +825,18 @@
         let activeRoomTopic = '';
         let myClientId = 'p_' + Math.random().toString(36).substring(2, 10);
         let isConnected = false;
+        let isRoomHost = false;
         let joinRetryTimer = null;
+
+        // True unbiased random coin flip using Web Crypto API
+        function trueCoinFlip() {
+            if (window.crypto && window.crypto.getRandomValues) {
+                const arr = new Uint32Array(1);
+                window.crypto.getRandomValues(arr);
+                return (arr[0] & 1) === 1;
+            }
+            return Math.random() < 0.5;
+        }
 
         // Winning combinations + SVG strike-through coordinates
         const winLines = [
@@ -867,7 +866,7 @@
         const joinInput = document.getElementById('joinCodeInput');
         const joinBtn = document.getElementById('joinBtn');
 
-        // Pre-warm MQTT connection immediately on page load so Online mode is instant
+        // Pre-warm MQTT connection immediately on page load
         window.addEventListener('load', () => {
             myRoomCode = generateFourDigitCode();
             initOnlineMQTT(false);
@@ -876,9 +875,6 @@
         // Strictly allow only 4 numeric digits (0-9)
         joinInput.addEventListener('input', function () {
             this.value = this.value.replace(/\D/g, '').slice(0, 4);
-            if (this.value.length === 4 && !joinRetryTimer) {
-                // Auto-focus ready
-            }
         });
 
         joinInput.addEventListener('keydown', function (e) {
@@ -908,6 +904,13 @@
             document.getElementById('soundOffIcon').classList.toggle('hidden', soundEnabled);
         }
 
+        function clearAutoRoundTimer() {
+            if (autoNextRoundTimer) {
+                clearTimeout(autoNextRoundTimer);
+                autoNextRoundTimer = null;
+            }
+        }
+
         // ================= NAVIGATION & SECTIONS =================
         function showSection(sectionId) {
             ['viewMenu', 'viewLobby', 'viewGame'].forEach(id => {
@@ -923,6 +926,7 @@
         }
 
         function handleTopBack() {
+            clearAutoRoundTimer();
             stopJoinRetry();
             if (gameMode === 'online' && isConnected) {
                 leaveOnlineRoom();
@@ -932,8 +936,10 @@
         }
 
         function goHome() {
+            clearAutoRoundTimer();
             stopJoinRetry();
             isConnected = false;
+            isRoomHost = false;
             showSection('viewMenu');
         }
 
@@ -948,6 +954,7 @@
         }
 
         function startGame(mode) {
+            clearAutoRoundTimer();
             gameMode = mode;
             scores = { p1: 0, p2: 0, d: 0 };
             updateScoreUI();
@@ -961,37 +968,73 @@
             }
 
             showSection('viewGame');
-            startNewShuffledRound();
+            startRandomRound();
         }
 
-        // ================= SHUFFLE & ROUND INITIALIZATION =================
-        function startNewShuffledRound(forcedP1Symbol = null) {
-            if (forcedP1Symbol) {
-                p1Symbol = forcedP1Symbol;
-            } else {
-                p1Symbol = Math.random() < 0.5 ? 'X' : 'O';
-            }
-            p2Symbol = p1Symbol === 'X' ? 'O' : 'X';
+        // ================= UNPREDICTABLE RANDOM ROUND SETUP =================
+        // Both Symbol (X/O) AND First Turn (p1/p2) are rolled independently every round!
+        function generateRandomRoundConfig() {
+            const p1GetsX = trueCoinFlip();
+            const p1GoesFirst = trueCoinFlip();
+            return {
+                p1Symbol: p1GetsX ? 'X' : 'O',
+                p2Symbol: p1GetsX ? 'O' : 'X',
+                firstTurn: p1GoesFirst ? 'p1' : 'p2'
+            };
+        }
+
+        function startRandomRound(forcedConfig = null) {
+            clearAutoRoundTimer();
+            const cfg = forcedConfig || generateRandomRoundConfig();
+
+            p1Symbol = cfg.p1Symbol;
+            p2Symbol = cfg.p2Symbol;
+            activeTurnOwner = cfg.firstTurn;
 
             updateSymbolBadges();
             resetBoardState();
 
-            statusText.classList.remove('shuffle-pulse');
+            statusText.classList.remove('round-pulse');
             void statusText.offsetWidth;
-            statusText.classList.add('shuffle-pulse');
+            statusText.classList.add('round-pulse');
             playTone(620, 'sine', 0.08);
 
-            if (gameMode === 'ai' && p2Symbol === 'X') {
+            if (gameMode === 'ai' && activeTurnOwner === 'p2') {
                 isAITurn = true;
                 updateTurnHighlights();
-                statusText.textContent = 'Computer got X (1st Turn)...';
+                statusText.textContent = `Computer (${p2Symbol}) • 1st Move`;
                 setTimeout(() => {
                     makeAIMove();
                     isAITurn = false;
-                }, 500);
+                }, 520);
             } else {
                 updateStatus();
             }
+        }
+
+        function scheduleAutomaticNextRound() {
+            clearAutoRoundTimer();
+            autoNextRoundTimer = setTimeout(() => {
+                // Stop if user left the game screen or disconnected
+                if (document.getElementById('viewGame').classList.contains('hidden')) return;
+                if (gameMode === 'online' && !isConnected) return;
+
+                if (gameMode === 'online') {
+                    // Host rolls the next random round and syncs both devices immediately
+                    if (isRoomHost) {
+                        const myCfg = generateRandomRoundConfig();
+                        const guestCfg = {
+                            p1Symbol: myCfg.p2Symbol,
+                            p2Symbol: myCfg.p1Symbol,
+                            firstTurn: myCfg.firstTurn === 'p1' ? 'p2' : 'p1'
+                        };
+                        publishMessage({ type: 'NEXT_ROUND', config: guestCfg });
+                        startRandomRound(myCfg);
+                    }
+                } else {
+                    startRandomRound();
+                }
+            }, 1600);
         }
 
         function updateSymbolBadges() {
@@ -1013,7 +1056,7 @@
 
             if (!gameActive) return;
 
-            if (currentTurnSymbol === p1Symbol) {
+            if (activeTurnOwner === 'p1') {
                 card1.classList.add('active-turn');
                 if (p1Symbol === 'X') card1.classList.add('is-x-turn');
             } else {
@@ -1028,8 +1071,10 @@
         }
 
         function openOnlineLobby() {
+            clearAutoRoundTimer();
             gameMode = 'online';
             isConnected = false;
+            isRoomHost = false;
             stopJoinRetry();
             joinInput.value = '';
             if (!myRoomCode) myRoomCode = generateFourDigitCode();
@@ -1085,37 +1130,42 @@
                     if (data.sender === myClientId) return;
 
                     if (data.type === 'JOIN') {
-                        // Guest joined my room! Assign symbols & confirm immediately
                         if (!isConnected) {
                             isConnected = true;
+                            isRoomHost = true;
                             connectedRoomCode = myRoomCode;
-                            const hostSym = Math.random() < 0.5 ? 'X' : 'O';
-                            const guestSym = hostSym === 'X' ? 'O' : 'X';
-                            // Send START twice quickly for zero packet loss
-                            publishMessage({ type: 'START', guestSymbol: guestSym });
-                            setTimeout(() => publishMessage({ type: 'START', guestSymbol: guestSym }), 200);
-                            launchOnlineMatch(hostSym);
+
+                            const hostCfg = generateRandomRoundConfig();
+                            const guestCfg = {
+                                p1Symbol: hostCfg.p2Symbol,
+                                p2Symbol: hostCfg.p1Symbol,
+                                firstTurn: hostCfg.firstTurn === 'p1' ? 'p2' : 'p1'
+                            };
+
+                            publishMessage({ type: 'START', config: guestCfg });
+                            setTimeout(() => publishMessage({ type: 'START', config: guestCfg }), 200);
+                            launchOnlineMatch(hostCfg);
                         }
                     } else if (data.type === 'START') {
-                        // Host confirmed join! Stop retry loop & launch immediately
                         stopJoinRetry();
                         if (!isConnected) {
                             isConnected = true;
-                            launchOnlineMatch(data.guestSymbol);
+                            isRoomHost = false;
+                            launchOnlineMatch(data.config);
                         }
                     } else if (data.type === 'MOVE') {
                         applyMove(data.index, data.symbol);
                         playTone(400, 'triangle', 0.09);
-                        if (!checkGameEnd(data.symbol)) {
-                            currentTurnSymbol = currentTurnSymbol === 'X' ? 'O' : 'X';
+                        if (!checkGameEnd('p2', data.symbol)) {
+                            activeTurnOwner = 'p1';
                             updateStatus();
                         }
-                    } else if (data.type === 'NEW_ROUND') {
-                        startNewShuffledRound(data.receiverSymbol);
+                    } else if (data.type === 'NEXT_ROUND') {
+                        startRandomRound(data.config);
                     } else if (data.type === 'RESET_SCORES') {
                         scores = { p1: 0, p2: 0, d: 0 };
                         updateScoreUI();
-                        startNewShuffledRound(data.receiverSymbol);
+                        startRandomRound(data.config);
                     } else if (data.type === 'LEAVE') {
                         handleOpponentLeft();
                     }
@@ -1190,7 +1240,6 @@
             joinBtn.classList.add('joining-state');
             document.getElementById('connStatus').textContent = `Connecting to room ${code}...`;
 
-            // Wait for exact subscription ACK before firing JOIN, then retry every 700ms until connected
             subscribeToRoom(code, () => {
                 publishMessage({ type: 'JOIN' });
                 let attempts = 0;
@@ -1212,7 +1261,7 @@
             });
         }
 
-        function launchOnlineMatch(assignedSymbol) {
+        function launchOnlineMatch(roundConfig) {
             stopJoinRetry();
             scores = { p1: 0, p2: 0, d: 0 };
             updateScoreUI();
@@ -1220,15 +1269,17 @@
             document.getElementById('labelP2').textContent = 'Friend';
             document.getElementById('activeRoomBadge').textContent = `ROOM ${connectedRoomCode}`;
             showSection('viewGame');
-            startNewShuffledRound(assignedSymbol);
+            startRandomRound(roundConfig);
         }
 
         function leaveOnlineRoom() {
+            clearAutoRoundTimer();
             stopJoinRetry();
             if (isConnected) {
                 publishMessage({ type: 'LEAVE' });
             }
             isConnected = false;
+            isRoomHost = false;
             connectedRoomCode = '';
             joinInput.value = '';
             myRoomCode = generateFourDigitCode();
@@ -1241,8 +1292,10 @@
         }
 
         function handleOpponentLeft() {
+            clearAutoRoundTimer();
             stopJoinRetry();
             isConnected = false;
+            isRoomHost = false;
             gameActive = false;
             connectedRoomCode = '';
             playTone(220, 'sawtooth', 0.25);
@@ -1273,21 +1326,24 @@
                 if (board[index] !== '' || !gameActive || isAITurn) return;
 
                 if (gameMode === 'online') {
-                    if (!isConnected || currentTurnSymbol !== p1Symbol) return;
+                    if (!isConnected || activeTurnOwner !== 'p1') return;
                 }
 
-                applyMove(index, currentTurnSymbol);
-                playTone(currentTurnSymbol === 'X' ? 520 : 420, 'triangle', 0.09);
+                const moveOwner = activeTurnOwner;
+                const moveSymbol = moveOwner === 'p1' ? p1Symbol : p2Symbol;
+
+                applyMove(index, moveSymbol);
+                playTone(moveSymbol === 'X' ? 520 : 420, 'triangle', 0.09);
 
                 if (gameMode === 'online') {
-                    publishMessage({ type: 'MOVE', index, symbol: currentTurnSymbol });
+                    publishMessage({ type: 'MOVE', index, symbol: moveSymbol });
                 }
 
-                if (checkGameEnd(currentTurnSymbol)) return;
+                if (checkGameEnd(moveOwner, moveSymbol)) return;
 
-                currentTurnSymbol = currentTurnSymbol === 'X' ? 'O' : 'X';
+                activeTurnOwner = moveOwner === 'p1' ? 'p2' : 'p1';
 
-                if (gameMode === 'ai' && currentTurnSymbol === p2Symbol && gameActive) {
+                if (gameMode === 'ai' && activeTurnOwner === 'p2' && gameActive) {
                     isAITurn = true;
                     updateTurnHighlights();
                     statusText.textContent = `Computer (${p2Symbol}) is thinking...`;
@@ -1320,17 +1376,17 @@
 
             applyMove(move, p2Symbol);
             playTone(380, 'triangle', 0.09);
-            if (checkGameEnd(p2Symbol)) return;
+            if (checkGameEnd('p2', p2Symbol)) return;
 
-            currentTurnSymbol = p1Symbol;
+            activeTurnOwner = 'p1';
             updateStatus();
         }
 
-        function checkGameEnd(winnerSymbol) {
+        function checkGameEnd(winnerOwner, winnerSymbol) {
             const winData = getWinningLine(board, winnerSymbol);
             if (winData) {
                 drawWinStrike(winData.coords, winnerSymbol);
-                const p1Won = winnerSymbol === p1Symbol;
+                const p1Won = winnerOwner === 'p1';
 
                 let msg = '';
                 if (gameMode === 'ai') {
@@ -1349,6 +1405,8 @@
                 updateScoreUI();
                 updateTurnHighlights();
                 [523, 659, 784].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.16), i * 95));
+
+                scheduleAutomaticNextRound();
                 return true;
             }
 
@@ -1359,6 +1417,8 @@
                 updateScoreUI();
                 updateTurnHighlights();
                 playTone(240, 'sawtooth', 0.2);
+
+                scheduleAutomaticNextRound();
                 return true;
             }
             return false;
@@ -1441,33 +1501,22 @@
             const turnTag = isFirstMove ? ' • 1st Move' : '';
 
             if (gameMode === 'ai') {
-                statusText.textContent = currentTurnSymbol === p1Symbol
+                statusText.textContent = activeTurnOwner === 'p1'
                     ? `Your Turn (${p1Symbol})${turnTag}`
                     : `Computer Turn (${p2Symbol})`;
             } else if (gameMode === 'online') {
-                statusText.textContent = currentTurnSymbol === p1Symbol
+                statusText.textContent = activeTurnOwner === 'p1'
                     ? `Your Turn (${p1Symbol})${turnTag}`
                     : `Friend's Turn (${p2Symbol})${turnTag}`;
             } else {
-                statusText.textContent = currentTurnSymbol === p1Symbol
+                statusText.textContent = activeTurnOwner === 'p1'
                     ? `Player 1's Turn (${p1Symbol})${turnTag}`
                     : `Player 2's Turn (${p2Symbol})${turnTag}`;
             }
         }
 
-        function handleNextRoundClick() {
-            const nextP1Sym = Math.random() < 0.5 ? 'X' : 'O';
-            const nextP2Sym = nextP1Sym === 'X' ? 'O' : 'X';
-            startNewShuffledRound(nextP1Sym);
-
-            if (gameMode === 'online' && isConnected) {
-                publishMessage({ type: 'NEW_ROUND', receiverSymbol: nextP2Sym });
-            }
-        }
-
         function resetBoardState() {
             board = ['', '', '', '', '', '', '', '', ''];
-            currentTurnSymbol = 'X';
             gameActive = true;
             isAITurn = false;
             document.getElementById('winStrikeSvg').classList.add('hidden');
@@ -1484,14 +1533,21 @@
         }
 
         function resetScores() {
+            clearAutoRoundTimer();
             scores = { p1: 0, p2: 0, d: 0 };
             updateScoreUI();
-            const nextP1Sym = Math.random() < 0.5 ? 'X' : 'O';
-            const nextP2Sym = nextP1Sym === 'X' ? 'O' : 'X';
-            startNewShuffledRound(nextP1Sym);
 
             if (gameMode === 'online' && isConnected) {
-                publishMessage({ type: 'RESET_SCORES', receiverSymbol: nextP2Sym });
+                const myCfg = generateRandomRoundConfig();
+                const guestCfg = {
+                    p1Symbol: myCfg.p2Symbol,
+                    p2Symbol: myCfg.p1Symbol,
+                    firstTurn: myCfg.firstTurn === 'p1' ? 'p2' : 'p1'
+                };
+                publishMessage({ type: 'RESET_SCORES', config: guestCfg });
+                startRandomRound(myCfg);
+            } else {
+                startRandomRound();
             }
         }
     </script>
