@@ -18,6 +18,7 @@
             --x-white: #f8fafc;
             --o-blue: #38bdf8;
             --success: #10b981;
+            --danger: #ef4444;
             --text-primary: #f8fafc;
             --text-secondary: #8b95ad;
         }
@@ -55,7 +56,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 24px;
+            margin-bottom: 22px;
             min-height: 38px;
         }
 
@@ -77,6 +78,17 @@
         .brand-mark .x-dot { color: var(--x-white); }
         .brand-mark .slash { color: var(--grid-red); }
         .brand-mark .o-dot { color: var(--o-blue); }
+
+        .room-pill-badge {
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            color: var(--o-blue);
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 10px;
+            letter-spacing: 1px;
+        }
 
         .icon-btn {
             background: var(--bg-elevated);
@@ -106,18 +118,18 @@
         /* ================= VIEW 1: HOME MENU ================= */
         .menu-hero {
             text-align: center;
-            margin-bottom: 26px;
+            margin-bottom: 24px;
         }
 
         .menu-hero h1 {
-            font-size: 1.75rem;
+            font-size: 1.7rem;
             font-weight: 800;
             letter-spacing: -0.03em;
             margin-bottom: 6px;
         }
 
         .menu-hero p {
-            font-size: 0.88rem;
+            font-size: 0.86rem;
             color: var(--text-secondary);
         }
 
@@ -178,7 +190,6 @@
 
         /* AI Difficulty Drawer inside Home */
         .ai-setup-box {
-            margin-top: 14px;
             background: var(--bg-main);
             border: 1px solid var(--border-subtle);
             border-radius: 16px;
@@ -186,8 +197,8 @@
         }
 
         .ai-setup-label {
-            font-size: 0.78rem;
-            font-weight: 600;
+            font-size: 0.75rem;
+            font-weight: 700;
             color: var(--text-secondary);
             text-transform: uppercase;
             letter-spacing: 0.05em;
@@ -382,46 +393,90 @@
         /* ================= VIEW 3: GAME ARENA ================= */
         .scoreboard {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: 1.2fr 0.8fr 1.2fr;
             gap: 8px;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
         }
 
         .score-pill {
             background: var(--bg-main);
-            border: 1px solid var(--border-subtle);
+            border: 1.5px solid var(--border-subtle);
             border-radius: 14px;
-            padding: 10px 6px;
+            padding: 9px 6px;
             text-align: center;
+            transition: border-color 0.25s ease, transform 0.2s ease, background 0.25s ease;
+        }
+
+        .score-pill.active-turn {
+            border-color: var(--o-blue);
+            background: rgba(56, 189, 248, 0.07);
+            transform: translateY(-2px);
+        }
+
+        .score-pill.active-turn.is-x-turn {
+            border-color: var(--x-white);
+            background: rgba(248, 250, 252, 0.07);
+        }
+
+        .player-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            margin-bottom: 2px;
         }
 
         .score-pill .lbl {
             font-size: 0.72rem;
             font-weight: 600;
             color: var(--text-secondary);
-            display: block;
-            margin-bottom: 2px;
+        }
+
+        .sym-tag {
+            font-size: 0.68rem;
+            font-weight: 800;
+            padding: 1px 5px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--x-white);
+        }
+
+        .sym-tag.sym-o {
+            background: rgba(56, 189, 248, 0.18);
+            color: var(--o-blue);
         }
 
         .score-pill .num {
             font-size: 1.3rem;
             font-weight: 800;
             font-variant-numeric: tabular-nums;
+            color: var(--text-primary);
         }
 
-        .pill-x .num { color: var(--x-white); }
         .pill-d .num { color: var(--text-secondary); }
-        .pill-o .num { color: var(--o-blue); }
 
         .turn-banner {
             text-align: center;
-            font-size: 0.98rem;
+            font-size: 0.92rem;
             font-weight: 700;
-            padding: 8px 12px;
+            padding: 9px 12px;
             border-radius: 12px;
-            background: rgba(255, 255, 255, 0.03);
-            margin-bottom: 18px;
+            background: rgba(255, 255, 255, 0.04);
+            margin-bottom: 16px;
             color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .shuffle-pulse {
+            animation: pulseFlash 0.45s ease;
+        }
+
+        @keyframes pulseFlash {
+            0% { opacity: 0.3; transform: scale(0.97); }
+            100% { opacity: 1; transform: scale(1); }
         }
 
         .board-wrapper {
@@ -431,7 +486,7 @@
             background: #141724;
             border-radius: 22px;
             padding: 14px;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
             box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.4);
         }
 
@@ -519,7 +574,7 @@
 
         .game-footer {
             display: grid;
-            grid-template-columns: 1.4fr 1fr;
+            grid-template-columns: 1.35fr 1fr;
             gap: 10px;
         }
 
@@ -532,6 +587,11 @@
             font-size: 0.9rem;
             font-weight: 700;
             cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .btn-rematch:active {
+            transform: scale(0.97);
         }
 
         .btn-reset-all {
@@ -544,6 +604,27 @@
             font-weight: 600;
             cursor: pointer;
         }
+
+        .btn-leave-room {
+            grid-column: 1 / -1;
+            background: rgba(239, 68, 68, 0.12);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            padding: 11px;
+            border-radius: 12px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 2px;
+        }
+
+        .btn-leave-room:active {
+            transform: scale(0.98);
+        }
     </style>
 </head>
 <body>
@@ -551,9 +632,9 @@
     <div class="app-shell">
         <!-- Persistent Top Bar -->
         <div class="top-bar">
-            <button class="icon-btn hidden" id="backBtn" onclick="goHome()">
+            <button class="icon-btn hidden" id="backBtn" onclick="handleTopBack()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-                Menu
+                <span id="backBtnLabel">Menu</span>
             </button>
             <div class="brand" id="brandLogo">
                 <div class="brand-mark">
@@ -561,6 +642,7 @@
                     <span>TIC TAC TOE</span>
                 </div>
             </div>
+            <div class="room-pill-badge hidden" id="activeRoomBadge">ROOM 0000</div>
             <button class="icon-btn" id="soundBtn" onclick="toggleSound()" aria-label="Toggle Sound">
                 <svg id="soundOnIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
                 <svg id="soundOffIcon" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
@@ -571,14 +653,14 @@
         <section id="viewMenu">
             <div class="menu-hero">
                 <h1>Choose Game Mode</h1>
-                <p>Select how you want to play</p>
+                <p>X & O shuffle randomly every round</p>
             </div>
 
             <div class="mode-list">
                 <button class="mode-card" onclick="toggleAISetup()">
                     <div class="mode-info">
                         <h3>Solo vs Computer</h3>
-                        <span>Practice against smart tactical AI</span>
+                        <span>Random 1st/2nd turn against smart AI</span>
                     </div>
                     <div class="mode-icon">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
@@ -665,17 +747,25 @@
         <!-- ================= SECTION 3: ACTIVE GAME BOARD ================= -->
         <section id="viewGame" class="hidden">
             <div class="scoreboard">
-                <div class="score-pill pill-x">
-                    <span class="lbl" id="labelX">You (X)</span>
-                    <span class="num" id="scoreX">0</span>
+                <div class="score-pill" id="cardP1">
+                    <div class="player-header">
+                        <span class="lbl" id="labelP1">You</span>
+                        <span class="sym-tag" id="badgeP1">X</span>
+                    </div>
+                    <span class="num" id="scoreP1">0</span>
                 </div>
                 <div class="score-pill pill-d">
-                    <span class="lbl">Draws</span>
+                    <div class="player-header">
+                        <span class="lbl">Draws</span>
+                    </div>
                     <span class="num" id="scoreDraw">0</span>
                 </div>
-                <div class="score-pill pill-o">
-                    <span class="lbl" id="labelO">AI (O)</span>
-                    <span class="num" id="scoreO">0</span>
+                <div class="score-pill" id="cardP2">
+                    <div class="player-header">
+                        <span class="lbl" id="labelP2">Computer</span>
+                        <span class="sym-tag sym-o" id="badgeP2">O</span>
+                    </div>
+                    <span class="num" id="scoreP2">0</span>
                 </div>
             </div>
 
@@ -710,29 +800,35 @@
             </div>
 
             <div class="game-footer">
-                <button class="btn-rematch" onclick="handleResetClick()">New Round</button>
+                <button class="btn-rematch" onclick="handleNextRoundClick()">Next Round (Shuffle)</button>
                 <button class="btn-reset-all" onclick="resetScores()">Reset Score</button>
+                <button class="btn-leave-room hidden" id="leaveRoomBtn" onclick="leaveOnlineRoom()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    Leave Room
+                </button>
             </div>
         </section>
     </div>
 
     <script>
-        // Core State
+        // Core Game State
         let board = ['', '', '', '', '', '', '', '', ''];
-        let currentPlayer = 'X';
+        let currentTurnSymbol = 'X'; // 'X' always goes 1st in Tic Tac Toe, symbols shuffle per round!
+        let p1Symbol = 'X';          // P1 = You (AI/Online) or Player 1 (PvP)
+        let p2Symbol = 'O';          // P2 = Computer (AI), Player 2 (PvP), or Friend (Online)
         let gameActive = true;
         let gameMode = 'ai';
         let difficulty = 'hard';
         let isAITurn = false;
         let soundEnabled = true;
-        let scores = { X: 0, O: 0, D: 0 };
+        let scores = { p1: 0, p2: 0, d: 0 };
 
         // Online MQTT State
         let mqttClient = null;
         let myRoomCode = '';
+        let connectedRoomCode = '';
         let activeRoomTopic = '';
         let myClientId = 'p_' + Math.random().toString(36).substring(2, 10);
-        let mySymbol = 'X';
         let isConnected = false;
 
         // Winning combinations + SVG strike-through coordinates
@@ -771,7 +867,7 @@
             if (e.key === 'Enter') joinRoom();
         });
 
-        // Subtle synthesized sound effects
+        // Synthesized subtle sound effects
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         function playTone(freq, type = 'sine', duration = 0.1) {
             if (!soundEnabled) return;
@@ -800,8 +896,20 @@
                 document.getElementById(id).classList.toggle('hidden', id !== sectionId);
             });
             const isHome = sectionId === 'viewMenu';
-            document.getElementById('backBtn').classList.toggle('hidden', isHome);
+            const isOnlineGame = sectionId === 'viewGame' && gameMode === 'online';
+
+            document.getElementById('backBtn').classList.toggle('hidden', isHome || isOnlineGame);
             document.getElementById('brandLogo').classList.toggle('hidden', !isHome);
+            document.getElementById('activeRoomBadge').classList.toggle('hidden', !isOnlineGame);
+            document.getElementById('leaveRoomBtn').classList.toggle('hidden', !isOnlineGame);
+        }
+
+        function handleTopBack() {
+            if (gameMode === 'online' && isConnected) {
+                leaveOnlineRoom();
+            } else {
+                goHome();
+            }
         }
 
         function goHome() {
@@ -825,19 +933,80 @@
 
         function startGame(mode) {
             gameMode = mode;
-            scores = { X: 0, O: 0, D: 0 };
+            scores = { p1: 0, p2: 0, d: 0 };
             updateScoreUI();
 
             if (mode === 'ai') {
-                document.getElementById('labelX').textContent = 'You (X)';
-                document.getElementById('labelO').textContent = 'Computer (O)';
+                document.getElementById('labelP1').textContent = 'You';
+                document.getElementById('labelP2').textContent = 'Computer';
             } else if (mode === 'pvp') {
-                document.getElementById('labelX').textContent = 'Player X';
-                document.getElementById('labelO').textContent = 'Player O';
+                document.getElementById('labelP1').textContent = 'Player 1';
+                document.getElementById('labelP2').textContent = 'Player 2';
             }
 
             showSection('viewGame');
-            resetBoard();
+            startNewShuffledRound();
+        }
+
+        // ================= SHUFFLE & ROUND INITIALIZATION =================
+        function startNewShuffledRound(forcedP1Symbol = null) {
+            // Randomly assign X (1st move) and O (2nd move) each round
+            if (forcedP1Symbol) {
+                p1Symbol = forcedP1Symbol;
+            } else {
+                p1Symbol = Math.random() < 0.5 ? 'X' : 'O';
+            }
+            p2Symbol = p1Symbol === 'X' ? 'O' : 'X';
+
+            updateSymbolBadges();
+            resetBoardState();
+
+            // Subtle shuffle effect on banner
+            statusText.classList.remove('shuffle-pulse');
+            void statusText.offsetWidth;
+            statusText.classList.add('shuffle-pulse');
+            playTone(620, 'sine', 0.08);
+
+            // X always makes the 1st move! If Computer got X, AI plays first
+            if (gameMode === 'ai' && p2Symbol === 'X') {
+                isAITurn = true;
+                updateTurnHighlights();
+                statusText.textContent = 'Computer got X (1st Turn)...';
+                setTimeout(() => {
+                    makeAIMove();
+                    isAITurn = false;
+                }, 520);
+            } else {
+                updateStatus();
+            }
+        }
+
+        function updateSymbolBadges() {
+            const b1 = document.getElementById('badgeP1');
+            const b2 = document.getElementById('badgeP2');
+
+            b1.textContent = p1Symbol;
+            b1.className = 'sym-tag ' + (p1Symbol === 'O' ? 'sym-o' : '');
+
+            b2.textContent = p2Symbol;
+            b2.className = 'sym-tag ' + (p2Symbol === 'O' ? 'sym-o' : '');
+        }
+
+        function updateTurnHighlights() {
+            const card1 = document.getElementById('cardP1');
+            const card2 = document.getElementById('cardP2');
+            card1.classList.remove('active-turn', 'is-x-turn');
+            card2.classList.remove('active-turn', 'is-x-turn');
+
+            if (!gameActive) return;
+
+            if (currentTurnSymbol === p1Symbol) {
+                card1.classList.add('active-turn');
+                if (p1Symbol === 'X') card1.classList.add('is-x-turn');
+            } else {
+                card2.classList.add('active-turn');
+                if (p2Symbol === 'X') card2.classList.add('is-x-turn');
+            }
         }
 
         // ================= ONLINE MULTIPLAYER (4-DIGIT ROOM) =================
@@ -859,13 +1028,17 @@
             myRoomCode = generateFourDigitCode();
             document.getElementById('myRoomCode').textContent = myRoomCode;
             if (mqttClient && mqttClient.connected) {
-                subscribeToRoom(myRoomCode, 'X');
+                subscribeToRoom(myRoomCode);
                 document.getElementById('connStatus').textContent = `New 4-digit room ${myRoomCode} ready.`;
             }
         }
 
         function initOnlineMQTT() {
-            if (mqttClient && mqttClient.connected) return;
+            if (mqttClient && mqttClient.connected) {
+                subscribeToRoom(myRoomCode);
+                document.getElementById('connStatus').textContent = `Ready — Share 4-digit code ${myRoomCode} or join friend.`;
+                return;
+            }
 
             document.getElementById('connStatus').textContent = 'Connecting to server...';
 
@@ -877,7 +1050,7 @@
 
             mqttClient.on('connect', () => {
                 document.getElementById('connStatus').textContent = `Ready — Share 4-digit code ${myRoomCode} or join friend.`;
-                subscribeToRoom(myRoomCode, 'X');
+                subscribeToRoom(myRoomCode);
             });
 
             mqttClient.on('message', (topic, message) => {
@@ -886,23 +1059,33 @@
                 if (data.sender === myClientId) return;
 
                 if (data.type === 'JOIN') {
+                    // Friend joined my room! Randomly shuffle who gets X (1st) and O (2nd)
                     isConnected = true;
-                    mySymbol = 'X';
-                    publishMessage({ type: 'START' });
-                    launchOnlineMatch();
+                    connectedRoomCode = myRoomCode;
+                    const hostSym = Math.random() < 0.5 ? 'X' : 'O';
+                    const guestSym = hostSym === 'X' ? 'O' : 'X';
+                    publishMessage({ type: 'START', guestSymbol: guestSym });
+                    launchOnlineMatch(hostSym);
                 } else if (data.type === 'START') {
+                    // Host confirmed join with shuffled symbol!
                     isConnected = true;
-                    mySymbol = 'O';
-                    launchOnlineMatch();
+                    launchOnlineMatch(data.guestSymbol);
                 } else if (data.type === 'MOVE') {
-                    applyMove(data.index, data.player);
+                    applyMove(data.index, data.symbol);
                     playTone(400, 'triangle', 0.09);
-                    if (!checkGameEnd(data.player)) {
-                        currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                    if (!checkGameEnd(data.symbol)) {
+                        currentTurnSymbol = currentTurnSymbol === 'X' ? 'O' : 'X';
                         updateStatus();
                     }
-                } else if (data.type === 'RESET') {
-                    resetBoard();
+                } else if (data.type === 'NEW_ROUND') {
+                    // Opponent started shuffled next round
+                    startNewShuffledRound(data.receiverSymbol);
+                } else if (data.type === 'RESET_SCORES') {
+                    scores = { p1: 0, p2: 0, d: 0 };
+                    updateScoreUI();
+                    startNewShuffledRound(data.receiverSymbol);
+                } else if (data.type === 'LEAVE') {
+                    handleOpponentLeft();
                 }
             });
 
@@ -911,12 +1094,11 @@
             });
         }
 
-        function subscribeToRoom(code, role) {
+        function subscribeToRoom(code) {
             if (activeRoomTopic && mqttClient) {
                 mqttClient.unsubscribe(activeRoomTopic);
             }
-            activeRoomTopic = 'ttt-4digit-room/' + code;
-            mySymbol = role;
+            activeRoomTopic = 'ttt-4digit-live/' + code;
             mqttClient.subscribe(activeRoomTopic);
         }
 
@@ -942,20 +1124,53 @@
                 return;
             }
 
-            document.getElementById('connStatus').textContent = `Joining 4-digit room ${code}...`;
-            subscribeToRoom(code, 'O');
+            connectedRoomCode = code;
+            document.getElementById('connStatus').textContent = `Joining room ${code}...`;
+            subscribeToRoom(code);
             setTimeout(() => {
                 publishMessage({ type: 'JOIN' });
             }, 250);
         }
 
-        function launchOnlineMatch() {
-            scores = { X: 0, O: 0, D: 0 };
+        function launchOnlineMatch(assignedSymbol) {
+            scores = { p1: 0, p2: 0, d: 0 };
             updateScoreUI();
-            document.getElementById('labelX').textContent = mySymbol === 'X' ? 'You (X)' : 'Opponent (X)';
-            document.getElementById('labelO').textContent = mySymbol === 'O' ? 'You (O)' : 'Opponent (O)';
+            document.getElementById('labelP1').textContent = 'You';
+            document.getElementById('labelP2').textContent = 'Friend';
+            document.getElementById('activeRoomBadge').textContent = `ROOM ${connectedRoomCode}`;
             showSection('viewGame');
-            resetBoard();
+            startNewShuffledRound(assignedSymbol);
+        }
+
+        function leaveOnlineRoom() {
+            if (isConnected) {
+                publishMessage({ type: 'LEAVE' });
+            }
+            isConnected = false;
+            connectedRoomCode = '';
+            joinInput.value = '';
+            myRoomCode = generateFourDigitCode();
+            document.getElementById('myRoomCode').textContent = myRoomCode;
+            if (mqttClient && mqttClient.connected) {
+                subscribeToRoom(myRoomCode);
+            }
+            showSection('viewLobby');
+            document.getElementById('connStatus').textContent = 'You left the room. Create or join another.';
+        }
+
+        function handleOpponentLeft() {
+            isConnected = false;
+            gameActive = false;
+            connectedRoomCode = '';
+            playTone(220, 'sawtooth', 0.25);
+            myRoomCode = generateFourDigitCode();
+            document.getElementById('myRoomCode').textContent = myRoomCode;
+            if (mqttClient && mqttClient.connected) {
+                subscribeToRoom(myRoomCode);
+            }
+            showSection('viewLobby');
+            document.getElementById('connStatus').innerHTML =
+                `<span style="color:#f87171; font-weight:700;">Opponent left the room.</span>`;
         }
 
         function copyRoomCode() {
@@ -975,23 +1190,24 @@
                 if (board[index] !== '' || !gameActive || isAITurn) return;
 
                 if (gameMode === 'online') {
-                    if (!isConnected || currentPlayer !== mySymbol) return;
+                    if (!isConnected || currentTurnSymbol !== p1Symbol) return;
                 }
 
-                applyMove(index, currentPlayer);
-                playTone(currentPlayer === 'X' ? 520 : 420, 'triangle', 0.09);
+                applyMove(index, currentTurnSymbol);
+                playTone(currentTurnSymbol === 'X' ? 520 : 420, 'triangle', 0.09);
 
                 if (gameMode === 'online') {
-                    publishMessage({ type: 'MOVE', index, player: currentPlayer });
+                    publishMessage({ type: 'MOVE', index, symbol: currentTurnSymbol });
                 }
 
-                if (checkGameEnd(currentPlayer)) return;
+                if (checkGameEnd(currentTurnSymbol)) return;
 
-                currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                currentTurnSymbol = currentTurnSymbol === 'X' ? 'O' : 'X';
 
-                if (gameMode === 'ai' && currentPlayer === 'O' && gameActive) {
+                if (gameMode === 'ai' && currentTurnSymbol === p2Symbol && gameActive) {
                     isAITurn = true;
-                    statusText.textContent = 'Computer is thinking...';
+                    updateTurnHighlights();
+                    statusText.textContent = `Computer (${p2Symbol}) is thinking...`;
                     setTimeout(() => {
                         makeAIMove();
                         isAITurn = false;
@@ -1002,9 +1218,9 @@
             });
         });
 
-        function applyMove(index, player) {
-            board[index] = player;
-            cells[index].innerHTML = player === 'X' ? svgMarkX : svgMarkO;
+        function applyMove(index, symbol) {
+            board[index] = symbol;
+            cells[index].innerHTML = symbol === 'X' ? svgMarkX : svgMarkO;
             cells[index].classList.add('taken');
         }
 
@@ -1014,33 +1230,41 @@
             if (difficulty === 'easy') {
                 move = getRandomMove();
             } else if (difficulty === 'medium') {
-                move = Math.random() < 0.55 ? getBestMoveMinimax() : getRandomMove();
+                move = Math.random() < 0.55 ? getBestMoveMinimax(p2Symbol, p1Symbol) : getRandomMove();
             } else {
-                move = getBestMoveMinimax();
+                move = getBestMoveMinimax(p2Symbol, p1Symbol);
             }
 
-            applyMove(move, 'O');
+            applyMove(move, p2Symbol);
             playTone(380, 'triangle', 0.09);
-            if (checkGameEnd('O')) return;
+            if (checkGameEnd(p2Symbol)) return;
 
-            currentPlayer = 'X';
+            currentTurnSymbol = p1Symbol;
             updateStatus();
         }
 
-        function checkGameEnd(player) {
-            const winData = getWinningLine(board, player);
+        function checkGameEnd(winnerSymbol) {
+            const winData = getWinningLine(board, winnerSymbol);
             if (winData) {
-                drawWinStrike(winData.coords, player);
-                let msg = `Player ${player} Wins`;
+                drawWinStrike(winData.coords, winnerSymbol);
+                const p1Won = winnerSymbol === p1Symbol;
+
+                let msg = '';
                 if (gameMode === 'ai') {
-                    msg = player === 'X' ? 'You Win!' : 'Computer Wins';
+                    msg = p1Won ? `You Win! (${winnerSymbol})` : `Computer Wins (${winnerSymbol})`;
                 } else if (gameMode === 'online') {
-                    msg = player === mySymbol ? 'You Win!' : 'Opponent Wins';
+                    msg = p1Won ? `You Win! (${winnerSymbol})` : `Friend Wins (${winnerSymbol})`;
+                } else {
+                    msg = p1Won ? `Player 1 Wins (${winnerSymbol})` : `Player 2 Wins (${winnerSymbol})`;
                 }
+
                 statusText.textContent = msg;
                 gameActive = false;
-                scores[player]++;
+                if (p1Won) scores.p1++;
+                else scores.p2++;
+
                 updateScoreUI();
+                updateTurnHighlights();
                 [523, 659, 784].forEach((f, i) => setTimeout(() => playTone(f, 'sine', 0.16), i * 95));
                 return true;
             }
@@ -1048,32 +1272,40 @@
             if (board.every(cell => cell !== '')) {
                 statusText.textContent = 'Match Drawn';
                 gameActive = false;
-                scores.D++;
+                scores.d++;
                 updateScoreUI();
+                updateTurnHighlights();
                 playTone(240, 'sawtooth', 0.2);
                 return true;
             }
             return false;
         }
 
-        function drawWinStrike([x1, y1, x2, y2], player) {
+        function drawWinStrike([x1, y1, x2, y2], symbol) {
             const svg = document.getElementById('winStrikeSvg');
             const line = document.getElementById('winStrikeLine');
             line.setAttribute('x1', x1);
             line.setAttribute('y1', y1);
             line.setAttribute('x2', x2);
             line.setAttribute('y2', y2);
-            line.style.stroke = player === 'O' ? '#38bdf8' : '#f8fafc';
+            line.style.stroke = symbol === 'O' ? '#38bdf8' : '#f8fafc';
             svg.classList.remove('hidden');
         }
 
-        function getBestMoveMinimax() {
+        // Dynamic Minimax that works whether AI is 'X' (1st) or 'O' (2nd)
+        function getBestMoveMinimax(aiSym, humanSym) {
+            // Fast optimal opener if board is completely empty (when AI is X)
+            if (board.every(c => c === '')) {
+                const openers = [0, 2, 4, 6, 8];
+                return openers[Math.floor(Math.random() * openers.length)];
+            }
+
             let bestScore = -Infinity;
             let move = 0;
             for (let i = 0; i < 9; i++) {
                 if (board[i] === '') {
-                    board[i] = 'O';
-                    let score = minimax(board, 0, false);
+                    board[i] = aiSym;
+                    let score = minimax(board, 0, false, aiSym, humanSym);
                     board[i] = '';
                     if (score > bestScore) {
                         bestScore = score;
@@ -1084,17 +1316,17 @@
             return move;
         }
 
-        function minimax(b, depth, isMax) {
-            if (getWinningLine(b, 'O')) return 10 - depth;
-            if (getWinningLine(b, 'X')) return depth - 10;
+        function minimax(b, depth, isMax, aiSym, humanSym) {
+            if (getWinningLine(b, aiSym)) return 10 - depth;
+            if (getWinningLine(b, humanSym)) return depth - 10;
             if (b.every(c => c !== '')) return 0;
 
             if (isMax) {
                 let best = -Infinity;
                 for (let i = 0; i < 9; i++) {
                     if (b[i] === '') {
-                        b[i] = 'O';
-                        best = Math.max(best, minimax(b, depth + 1, false));
+                        b[i] = aiSym;
+                        best = Math.max(best, minimax(b, depth + 1, false, aiSym, humanSym));
                         b[i] = '';
                     }
                 }
@@ -1103,8 +1335,8 @@
                 let best = Infinity;
                 for (let i = 0; i < 9; i++) {
                     if (b[i] === '') {
-                        b[i] = 'X';
-                        best = Math.min(best, minimax(b, depth + 1, true));
+                        b[i] = humanSym;
+                        best = Math.min(best, minimax(b, depth + 1, true, aiSym, humanSym));
                         b[i] = '';
                     }
                 }
@@ -1117,33 +1349,44 @@
             return open[Math.floor(Math.random() * open.length)];
         }
 
-        function getWinningLine(b, player) {
-            return winLines.find(item => item.combo.every(idx => b[idx] === player)) || null;
+        function getWinningLine(b, symbol) {
+            return winLines.find(item => item.combo.every(idx => b[idx] === symbol)) || null;
         }
 
         function updateStatus() {
             if (!gameActive) return;
+            updateTurnHighlights();
+            const isFirstMove = board.every(c => c === '');
+            const turnTag = isFirstMove ? ' • 1st Move' : '';
+
             if (gameMode === 'ai') {
-                statusText.textContent = currentPlayer === 'X' ? 'Your Turn (X)' : 'Computer Turn (O)';
+                statusText.textContent = currentTurnSymbol === p1Symbol
+                    ? `Your Turn (${p1Symbol})${turnTag}`
+                    : `Computer Turn (${p2Symbol})`;
             } else if (gameMode === 'online') {
-                statusText.textContent = currentPlayer === mySymbol
-                    ? `Your Turn (${mySymbol})`
-                    : `Opponent's Turn (${currentPlayer})`;
+                statusText.textContent = currentTurnSymbol === p1Symbol
+                    ? `Your Turn (${p1Symbol})${turnTag}`
+                    : `Friend's Turn (${p2Symbol})${turnTag}`;
             } else {
-                statusText.textContent = `Player ${currentPlayer}'s Turn`;
+                statusText.textContent = currentTurnSymbol === p1Symbol
+                    ? `Player 1's Turn (${p1Symbol})${turnTag}`
+                    : `Player 2's Turn (${p2Symbol})${turnTag}`;
             }
         }
 
-        function handleResetClick() {
-            resetBoard();
+        function handleNextRoundClick() {
+            const nextP1Sym = Math.random() < 0.5 ? 'X' : 'O';
+            const nextP2Sym = nextP1Sym === 'X' ? 'O' : 'X';
+            startNewShuffledRound(nextP1Sym);
+
             if (gameMode === 'online' && isConnected) {
-                publishMessage({ type: 'RESET' });
+                publishMessage({ type: 'NEW_ROUND', receiverSymbol: nextP2Sym });
             }
         }
 
-        function resetBoard() {
+        function resetBoardState() {
             board = ['', '', '', '', '', '', '', '', ''];
-            currentPlayer = 'X';
+            currentTurnSymbol = 'X'; // X always starts 1st
             gameActive = true;
             isAITurn = false;
             document.getElementById('winStrikeSvg').classList.add('hidden');
@@ -1151,19 +1394,24 @@
                 cell.innerHTML = '';
                 cell.classList.remove('taken');
             });
-            updateStatus();
         }
 
         function updateScoreUI() {
-            document.getElementById('scoreX').textContent = scores.X;
-            document.getElementById('scoreO').textContent = scores.O;
-            document.getElementById('scoreDraw').textContent = scores.D;
+            document.getElementById('scoreP1').textContent = scores.p1;
+            document.getElementById('scoreP2').textContent = scores.p2;
+            document.getElementById('scoreDraw').textContent = scores.d;
         }
 
         function resetScores() {
-            scores = { X: 0, O: 0, D: 0 };
+            scores = { p1: 0, p2: 0, d: 0 };
             updateScoreUI();
-            handleResetClick();
+            const nextP1Sym = Math.random() < 0.5 ? 'X' : 'O';
+            const nextP2Sym = nextP1Sym === 'X' ? 'O' : 'X';
+            startNewShuffledRound(nextP1Sym);
+
+            if (gameMode === 'online' && isConnected) {
+                publishMessage({ type: 'RESET_SCORES', receiverSymbol: nextP2Sym });
+            }
         }
     </script>
 </body>
