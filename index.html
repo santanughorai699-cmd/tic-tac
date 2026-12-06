@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tic Tac Toe Online Multiplayer</title>
-    <!-- PeerJS Library for Online Multiplayer -->
-    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- Fast MQTT WebSocket Library for Instant Mobile Connection -->
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <style>
         * {
             margin: 0;
@@ -62,7 +62,6 @@
             cursor: pointer;
         }
 
-        /* Mode Selector */
         .controls-bar {
             display: flex;
             gap: 6px;
@@ -91,7 +90,6 @@
             box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
         }
 
-        /* AI Difficulty */
         .difficulty-bar {
             display: flex;
             gap: 6px;
@@ -190,8 +188,13 @@
             cursor: pointer;
         }
 
+        .join-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
         .conn-status {
-            font-size: 0.8rem;
+            font-size: 0.82rem;
             color: #94a3b8;
             margin-top: 8px;
         }
@@ -227,7 +230,6 @@
         .score-draw .score-val { color: #cbd5e1; }
         .score-o .score-val { color: #f472b6; }
 
-        /* Status */
         .status {
             font-size: 1.05rem;
             font-weight: 600;
@@ -236,7 +238,6 @@
             min-height: 26px;
         }
 
-        /* Board */
         .board {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -286,7 +287,6 @@
             100% { transform: scale(1); opacity: 1; }
         }
 
-        /* Actions */
         .actions {
             display: flex;
             gap: 10px;
@@ -322,14 +322,12 @@
             <button class="sound-btn" id="soundToggle" title="Sound">🔊</button>
         </div>
 
-        <!-- Mode Selector -->
         <div class="controls-bar">
             <button class="tab-btn active" id="modeAI" onclick="setMode('ai')">🤖 vs AI</button>
             <button class="tab-btn" id="modePvP" onclick="setMode('pvp')">👥 2 Players</button>
             <button class="tab-btn" id="modeOnline" onclick="setMode('online')">🌐 Online</button>
         </div>
 
-        <!-- AI Difficulty -->
         <div class="difficulty-bar" id="difficultyBar">
             <button class="diff-btn" onclick="setDifficulty('easy', this)">Easy</button>
             <button class="diff-btn" onclick="setDifficulty('medium', this)">Medium</button>
@@ -344,13 +342,12 @@
                 <button class="copy-btn" onclick="copyRoomCode()">Copy</button>
             </div>
             <div class="join-row">
-                <input type="text" class="join-input" id="joinCodeInput" maxlength="4" placeholder="Enter 4-digit code">
-                <button class="join-btn" onclick="joinRoom()">Join</button>
+                <input type="tel" class="join-input" id="joinCodeInput" maxlength="4" placeholder="Enter 4-digit code">
+                <button class="join-btn" id="joinBtn" onclick="joinRoom()">Join</button>
             </div>
-            <div class="conn-status" id="connStatus">Share your code or enter friend's code to connect</div>
+            <div class="conn-status" id="connStatus">Connecting to server...</div>
         </div>
 
-        <!-- Scoreboard -->
         <div class="scoreboard">
             <div class="score-card score-x">
                 <div class="score-label" id="labelX">You (X)</div>
@@ -390,17 +387,18 @@
         let gameBoard = ['', '', '', '', '', '', '', '', ''];
         let currentPlayer = 'X';
         let gameActive = true;
-        let gameMode = 'ai'; // 'ai', 'pvp', 'online'
+        let gameMode = 'ai';
         let difficulty = 'hard';
         let isAITurn = false;
         let soundEnabled = true;
 
-        // Online Multiplayer Variables
-        let peer = null;
-        let conn = null;
-        let mySymbol = 'X'; // Host is X, Joiner is O
+        // Instant MQTT Online Multiplayer Variables
+        let mqttClient = null;
+        let myRoomCode = '';
+        let activeRoomTopic = '';
+        let myClientId = 'player_' + Math.random().toString(36).substring(2, 9);
+        let mySymbol = 'X';
         let isConnected = false;
-        const ROOM_PREFIX = 'ttt-online-room-';
 
         let scores = { X: 0, O: 0, D: 0 };
 
@@ -413,7 +411,6 @@
         const cells = document.querySelectorAll('.cell');
         const statusDisplay = document.getElementById('status');
 
-        // Web Audio Sound Synthesizer
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         function playTone(freq, type = 'sine', duration = 0.12) {
             if (!soundEnabled) return;
@@ -437,59 +434,43 @@
 
         cells.forEach(cell => cell.addEventListener('click', handleCellClick));
 
-        // --- ONLINE PEERJS SETUP ---
-        function initOnlinePeer() {
-            if (peer) return;
-            const randomCode = Math.floor(1000 + Math.random() * 9000).toString();
-            document.getElementById('myRoomCode').textContent = 'Loading...';
+        // --- FAST MQTT WEBSOCKET ONLINE SETUP ---
+        function initOnlineMQTT() {
+            if (mqttClient && mqttClient.connected) return;
 
-            peer = new Peer(ROOM_PREFIX + randomCode);
+            myRoomCode = Math.floor(1000 + Math.random() * 9000).toString();
+            document.getElementById('myRoomCode').textContent = myRoomCode;
+            document.getElementById('connStatus').textContent = 'Connecting to server...';
 
-            peer.on('open', () => {
-                document.getElementById('myRoomCode').textContent = randomCode;
-                document.getElementById('connStatus').textContent = 'Ready! Share this code with your friend.';
+            // Secure WebSocket Broker (Works instantly on 4G/5G mobile data)
+            mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+                clientId: myClientId,
+                clean: true,
+                connectTimeout: 5000
             });
 
-            // When a friend joins my room (I am Host = X)
-            peer.on('connection', (connection) => {
-                conn = connection;
-                mySymbol = 'X';
-                setupConnectionEvents();
+            mqttClient.on('connect', () => {
+                document.getElementById('connStatus').textContent = 'Ready! Share your code or enter friend\'s code.';
+                subscribeToRoom(myRoomCode, 'X');
             });
 
-            peer.on('error', (err) => {
-                document.getElementById('connStatus').textContent = '⚠️ Error: ' + err.type + '. Try again.';
-            });
-        }
+            mqttClient.on('message', (topic, message) => {
+                if (topic !== activeRoomTopic) return;
+                const data = JSON.parse(message.toString());
+                if (data.sender === myClientId) return; // Ignore own messages
 
-        function joinRoom() {
-            const code = document.getElementById('joinCodeInput').value.trim();
-            if (code.length !== 4 || isNaN(code)) {
-                alert('Please enter a valid 4-digit room code!');
-                return;
-            }
-            if (!peer) return;
-
-            document.getElementById('connStatus').textContent = 'Connecting to room ' + code + '...';
-            conn = peer.connect(ROOM_PREFIX + code);
-            mySymbol = 'O';
-            setupConnectionEvents();
-        }
-
-        function setupConnectionEvents() {
-            conn.on('open', () => {
-                isConnected = true;
-                scores = { X: 0, O: 0, D: 0 };
-                updateScoreUI();
-                document.getElementById('connStatus').innerHTML =
-                    `<span style="color:#4ade80; font-weight:600;">✅ Connected! You are Player ${mySymbol}</span>`;
-                document.getElementById('labelX').textContent = mySymbol === 'X' ? 'You (X)' : 'Friend (X)';
-                document.getElementById('labelO').textContent = mySymbol === 'O' ? 'You (O)' : 'Friend (O)';
-                resetGame();
-            });
-
-            conn.on('data', (data) => {
-                if (data.type === 'MOVE') {
+                if (data.type === 'JOIN') {
+                    // Friend joined my room! Confirm back so both start
+                    isConnected = true;
+                    mySymbol = 'X';
+                    publishMessage({ type: 'START' });
+                    onRoomConnected();
+                } else if (data.type === 'START') {
+                    // Host confirmed my join!
+                    isConnected = true;
+                    mySymbol = 'O';
+                    onRoomConnected();
+                } else if (data.type === 'MOVE') {
                     applyMove(data.index, data.player);
                     playTone(400, 'triangle', 0.1);
                     if (!checkGameEnd(data.player)) {
@@ -501,13 +482,56 @@
                 }
             });
 
-            conn.on('close', () => {
-                isConnected = false;
-                gameActive = false;
-                document.getElementById('connStatus').innerHTML =
-                    `<span style="color:#f87171;">❌ Friend disconnected!</span>`;
-                statusDisplay.textContent = 'Connection Closed';
+            mqttClient.on('error', () => {
+                document.getElementById('connStatus').textContent = '⚠️ Network error. Check internet.';
             });
+        }
+
+        function subscribeToRoom(code, role) {
+            if (activeRoomTopic && mqttClient) {
+                mqttClient.unsubscribe(activeRoomTopic);
+            }
+            activeRoomTopic = 'ttt-game-sp-live/' + code;
+            mySymbol = role;
+            mqttClient.subscribe(activeRoomTopic);
+        }
+
+        function publishMessage(payload) {
+            if (!mqttClient || !activeRoomTopic) return;
+            payload.sender = myClientId;
+            mqttClient.publish(activeRoomTopic, JSON.stringify(payload));
+        }
+
+        function joinRoom() {
+            const code = document.getElementById('joinCodeInput').value.trim();
+            if (code.length !== 4 || isNaN(code)) {
+                alert('4-digit room code dao!');
+                return;
+            }
+            if (code === myRoomCode) {
+                alert('Nijer code noy, bondhur code dao!');
+                return;
+            }
+            if (!mqttClient || !mqttClient.connected) {
+                alert('Server connect hochhe, 2 second wait koro.');
+                return;
+            }
+
+            document.getElementById('connStatus').textContent = 'Joining room ' + code + '...';
+            subscribeToRoom(code, 'O');
+            setTimeout(() => {
+                publishMessage({ type: 'JOIN' });
+            }, 300);
+        }
+
+        function onRoomConnected() {
+            scores = { X: 0, O: 0, D: 0 };
+            updateScoreUI();
+            document.getElementById('connStatus').innerHTML =
+                `<span style="color:#4ade80; font-weight:600;">✅ Connected! You are Player ${mySymbol}</span>`;
+            document.getElementById('labelX').textContent = mySymbol === 'X' ? 'You (X)' : 'Friend (X)';
+            document.getElementById('labelO').textContent = mySymbol === 'O' ? 'You (O)' : 'Friend (O)';
+            resetGame();
         }
 
         function copyRoomCode() {
@@ -525,20 +549,19 @@
             const index = parseInt(e.target.dataset.index);
             if (gameBoard[index] !== '' || !gameActive || isAITurn) return;
 
-            // Online mode checks
             if (gameMode === 'online') {
                 if (!isConnected) {
-                    alert('Connect with a friend first using the Room Code!');
+                    alert('Age bondhur sathe Room Code diye connect koro!');
                     return;
                 }
-                if (currentPlayer !== mySymbol) return; // Not your turn
+                if (currentPlayer !== mySymbol) return;
             }
 
             applyMove(index, currentPlayer);
             playTone(currentPlayer === 'X' ? 520 : 420, 'triangle', 0.1);
 
-            if (gameMode === 'online' && conn) {
-                conn.send({ type: 'MOVE', index: index, player: currentPlayer });
+            if (gameMode === 'online') {
+                publishMessage({ type: 'MOVE', index: index, player: currentPlayer });
             }
 
             if (checkGameEnd(currentPlayer)) return;
@@ -611,7 +634,6 @@
             return false;
         }
 
-        // Minimax AI
         function getBestMoveMinimax() {
             let bestScore = -Infinity;
             let move = 0;
@@ -685,8 +707,8 @@
 
         function handleResetClick() {
             resetGame();
-            if (gameMode === 'online' && conn && isConnected) {
-                conn.send({ type: 'RESET' });
+            if (gameMode === 'online' && isConnected) {
+                publishMessage({ type: 'RESET' });
             }
         }
 
@@ -720,7 +742,7 @@
             } else if (mode === 'online') {
                 document.getElementById('labelX').textContent = 'Player X';
                 document.getElementById('labelO').textContent = 'Player O';
-                initOnlinePeer();
+                initOnlineMQTT();
             }
 
             scores = { X: 0, O: 0, D: 0 };
