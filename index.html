@@ -380,6 +380,13 @@
             font-size: 0.9rem;
             font-weight: 700;
             cursor: pointer;
+            min-width: 82px;
+            transition: opacity 0.15s;
+        }
+
+        .join-submit.joining-state {
+            background: #f59e0b;
+            color: #1c1917;
         }
 
         .lobby-status {
@@ -737,7 +744,7 @@
                         id="joinCodeInput"
                         placeholder="0000"
                     >
-                    <button class="join-submit" onclick="joinRoom()">Join</button>
+                    <button class="join-submit" id="joinBtn" onclick="toggleJoinRoom()">Join</button>
                 </div>
             </div>
 
@@ -813,9 +820,9 @@
     <script>
         // Core Game State
         let board = ['', '', '', '', '', '', '', '', ''];
-        let currentTurnSymbol = 'X'; // 'X' always goes 1st in Tic Tac Toe, symbols shuffle per round!
-        let p1Symbol = 'X';          // P1 = You (AI/Online) or Player 1 (PvP)
-        let p2Symbol = 'O';          // P2 = Computer (AI), Player 2 (PvP), or Friend (Online)
+        let currentTurnSymbol = 'X';
+        let p1Symbol = 'X';
+        let p2Symbol = 'O';
         let gameActive = true;
         let gameMode = 'ai';
         let difficulty = 'hard';
@@ -830,6 +837,7 @@
         let activeRoomTopic = '';
         let myClientId = 'p_' + Math.random().toString(36).substring(2, 10);
         let isConnected = false;
+        let joinRetryTimer = null;
 
         // Winning combinations + SVG strike-through coordinates
         const winLines = [
@@ -857,14 +865,24 @@
         const cells = document.querySelectorAll('.cell-btn');
         const statusText = document.getElementById('statusText');
         const joinInput = document.getElementById('joinCodeInput');
+        const joinBtn = document.getElementById('joinBtn');
+
+        // Pre-warm MQTT connection immediately on page load so Online mode is instant
+        window.addEventListener('load', () => {
+            myRoomCode = generateFourDigitCode();
+            initOnlineMQTT(false);
+        });
 
         // Strictly allow only 4 numeric digits (0-9)
         joinInput.addEventListener('input', function () {
             this.value = this.value.replace(/\D/g, '').slice(0, 4);
+            if (this.value.length === 4 && !joinRetryTimer) {
+                // Auto-focus ready
+            }
         });
 
         joinInput.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') joinRoom();
+            if (e.key === 'Enter') toggleJoinRoom();
         });
 
         // Synthesized subtle sound effects
@@ -905,6 +923,7 @@
         }
 
         function handleTopBack() {
+            stopJoinRetry();
             if (gameMode === 'online' && isConnected) {
                 leaveOnlineRoom();
             } else {
@@ -913,11 +932,8 @@
         }
 
         function goHome() {
+            stopJoinRetry();
             isConnected = false;
-            if (mqttClient) {
-                try { mqttClient.end(true); } catch (e) {}
-                mqttClient = null;
-            }
             showSection('viewMenu');
         }
 
@@ -950,7 +966,6 @@
 
         // ================= SHUFFLE & ROUND INITIALIZATION =================
         function startNewShuffledRound(forcedP1Symbol = null) {
-            // Randomly assign X (1st move) and O (2nd move) each round
             if (forcedP1Symbol) {
                 p1Symbol = forcedP1Symbol;
             } else {
@@ -961,13 +976,11 @@
             updateSymbolBadges();
             resetBoardState();
 
-            // Subtle shuffle effect on banner
             statusText.classList.remove('shuffle-pulse');
             void statusText.offsetWidth;
             statusText.classList.add('shuffle-pulse');
             playTone(620, 'sine', 0.08);
 
-            // X always makes the 1st move! If Computer got X, AI plays first
             if (gameMode === 'ai' && p2Symbol === 'X') {
                 isAITurn = true;
                 updateTurnHighlights();
@@ -975,7 +988,7 @@
                 setTimeout(() => {
                     makeAIMove();
                     isAITurn = false;
-                }, 520);
+                }, 500);
             } else {
                 updateStatus();
             }
@@ -1009,7 +1022,7 @@
             }
         }
 
-        // ================= ONLINE MULTIPLAYER (4-DIGIT ROOM) =================
+        // ================= ONLINE MULTIPLAYER (INSTANT FAST JOIN) =================
         function generateFourDigitCode() {
             return Math.floor(1000 + Math.random() * 9000).toString();
         }
@@ -1017,95 +1030,142 @@
         function openOnlineLobby() {
             gameMode = 'online';
             isConnected = false;
+            stopJoinRetry();
             joinInput.value = '';
-            myRoomCode = generateFourDigitCode();
+            if (!myRoomCode) myRoomCode = generateFourDigitCode();
             document.getElementById('myRoomCode').textContent = myRoomCode;
             showSection('viewLobby');
-            initOnlineMQTT();
+            initOnlineMQTT(true);
         }
 
         function regenerateRoomCode() {
+            stopJoinRetry();
             myRoomCode = generateFourDigitCode();
             document.getElementById('myRoomCode').textContent = myRoomCode;
             if (mqttClient && mqttClient.connected) {
-                subscribeToRoom(myRoomCode);
-                document.getElementById('connStatus').textContent = `New 4-digit room ${myRoomCode} ready.`;
+                subscribeToRoom(myRoomCode, () => {
+                    document.getElementById('connStatus').textContent = `New 4-digit room ${myRoomCode} ready.`;
+                });
             }
         }
 
-        function initOnlineMQTT() {
+        function initOnlineMQTT(updateUI = true) {
             if (mqttClient && mqttClient.connected) {
-                subscribeToRoom(myRoomCode);
-                document.getElementById('connStatus').textContent = `Ready — Share 4-digit code ${myRoomCode} or join friend.`;
+                subscribeToRoom(myRoomCode, () => {
+                    if (updateUI) {
+                        document.getElementById('connStatus').textContent = `Ready — Share code ${myRoomCode} or join friend.`;
+                    }
+                });
                 return;
             }
 
-            document.getElementById('connStatus').textContent = 'Connecting to server...';
+            if (updateUI) {
+                document.getElementById('connStatus').textContent = 'Connecting to game server...';
+            }
 
-            mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
-                clientId: myClientId,
-                clean: true,
-                connectTimeout: 5000
-            });
+            if (!mqttClient) {
+                mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+                    clientId: myClientId,
+                    clean: true,
+                    keepalive: 30,
+                    reconnectPeriod: 1500,
+                    connectTimeout: 6000
+                });
 
-            mqttClient.on('connect', () => {
-                document.getElementById('connStatus').textContent = `Ready — Share 4-digit code ${myRoomCode} or join friend.`;
-                subscribeToRoom(myRoomCode);
-            });
+                mqttClient.on('connect', () => {
+                    subscribeToRoom(myRoomCode, () => {
+                        document.getElementById('connStatus').textContent = `Ready — Share code ${myRoomCode} or join friend.`;
+                    });
+                });
 
-            mqttClient.on('message', (topic, message) => {
-                if (topic !== activeRoomTopic) return;
-                const data = JSON.parse(message.toString());
-                if (data.sender === myClientId) return;
+                mqttClient.on('message', (topic, message) => {
+                    if (topic !== activeRoomTopic) return;
+                    let data;
+                    try { data = JSON.parse(message.toString()); } catch (e) { return; }
+                    if (data.sender === myClientId) return;
 
-                if (data.type === 'JOIN') {
-                    // Friend joined my room! Randomly shuffle who gets X (1st) and O (2nd)
-                    isConnected = true;
-                    connectedRoomCode = myRoomCode;
-                    const hostSym = Math.random() < 0.5 ? 'X' : 'O';
-                    const guestSym = hostSym === 'X' ? 'O' : 'X';
-                    publishMessage({ type: 'START', guestSymbol: guestSym });
-                    launchOnlineMatch(hostSym);
-                } else if (data.type === 'START') {
-                    // Host confirmed join with shuffled symbol!
-                    isConnected = true;
-                    launchOnlineMatch(data.guestSymbol);
-                } else if (data.type === 'MOVE') {
-                    applyMove(data.index, data.symbol);
-                    playTone(400, 'triangle', 0.09);
-                    if (!checkGameEnd(data.symbol)) {
-                        currentTurnSymbol = currentTurnSymbol === 'X' ? 'O' : 'X';
-                        updateStatus();
+                    if (data.type === 'JOIN') {
+                        // Guest joined my room! Assign symbols & confirm immediately
+                        if (!isConnected) {
+                            isConnected = true;
+                            connectedRoomCode = myRoomCode;
+                            const hostSym = Math.random() < 0.5 ? 'X' : 'O';
+                            const guestSym = hostSym === 'X' ? 'O' : 'X';
+                            // Send START twice quickly for zero packet loss
+                            publishMessage({ type: 'START', guestSymbol: guestSym });
+                            setTimeout(() => publishMessage({ type: 'START', guestSymbol: guestSym }), 200);
+                            launchOnlineMatch(hostSym);
+                        }
+                    } else if (data.type === 'START') {
+                        // Host confirmed join! Stop retry loop & launch immediately
+                        stopJoinRetry();
+                        if (!isConnected) {
+                            isConnected = true;
+                            launchOnlineMatch(data.guestSymbol);
+                        }
+                    } else if (data.type === 'MOVE') {
+                        applyMove(data.index, data.symbol);
+                        playTone(400, 'triangle', 0.09);
+                        if (!checkGameEnd(data.symbol)) {
+                            currentTurnSymbol = currentTurnSymbol === 'X' ? 'O' : 'X';
+                            updateStatus();
+                        }
+                    } else if (data.type === 'NEW_ROUND') {
+                        startNewShuffledRound(data.receiverSymbol);
+                    } else if (data.type === 'RESET_SCORES') {
+                        scores = { p1: 0, p2: 0, d: 0 };
+                        updateScoreUI();
+                        startNewShuffledRound(data.receiverSymbol);
+                    } else if (data.type === 'LEAVE') {
+                        handleOpponentLeft();
                     }
-                } else if (data.type === 'NEW_ROUND') {
-                    // Opponent started shuffled next round
-                    startNewShuffledRound(data.receiverSymbol);
-                } else if (data.type === 'RESET_SCORES') {
-                    scores = { p1: 0, p2: 0, d: 0 };
-                    updateScoreUI();
-                    startNewShuffledRound(data.receiverSymbol);
-                } else if (data.type === 'LEAVE') {
-                    handleOpponentLeft();
-                }
-            });
+                });
 
-            mqttClient.on('error', () => {
-                document.getElementById('connStatus').textContent = 'Connection error. Please check your internet.';
-            });
+                mqttClient.on('error', () => {
+                    document.getElementById('connStatus').textContent = 'Network unstable, reconnecting...';
+                });
+            }
         }
 
-        function subscribeToRoom(code) {
-            if (activeRoomTopic && mqttClient) {
+        function subscribeToRoom(code, onSubscribedCallback = null) {
+            if (!mqttClient) return;
+            const nextTopic = 'ttt-fast-4d/' + code;
+
+            if (activeRoomTopic && activeRoomTopic !== nextTopic) {
                 mqttClient.unsubscribe(activeRoomTopic);
             }
-            activeRoomTopic = 'ttt-4digit-live/' + code;
-            mqttClient.subscribe(activeRoomTopic);
+            activeRoomTopic = nextTopic;
+
+            mqttClient.subscribe(activeRoomTopic, { qos: 1 }, (err) => {
+                if (!err && onSubscribedCallback) {
+                    onSubscribedCallback();
+                }
+            });
         }
 
         function publishMessage(payload) {
-            if (!mqttClient || !activeRoomTopic) return;
+            if (!mqttClient || !mqttClient.connected || !activeRoomTopic) return;
             payload.sender = myClientId;
-            mqttClient.publish(activeRoomTopic, JSON.stringify(payload));
+            mqttClient.publish(activeRoomTopic, JSON.stringify(payload), { qos: 1 });
+        }
+
+        function toggleJoinRoom() {
+            if (joinRetryTimer) {
+                stopJoinRetry();
+                subscribeToRoom(myRoomCode);
+                document.getElementById('connStatus').textContent = 'Join cancelled.';
+                return;
+            }
+            joinRoom();
+        }
+
+        function stopJoinRetry() {
+            if (joinRetryTimer) {
+                clearInterval(joinRetryTimer);
+                joinRetryTimer = null;
+            }
+            joinBtn.textContent = 'Join';
+            joinBtn.classList.remove('joining-state');
         }
 
         function joinRoom() {
@@ -1120,19 +1180,40 @@
                 return;
             }
             if (!mqttClient || !mqttClient.connected) {
-                document.getElementById('connStatus').textContent = 'Connecting to server, wait a moment...';
+                document.getElementById('connStatus').textContent = 'Connecting to server... tap Join again in 1s.';
+                initOnlineMQTT(true);
                 return;
             }
 
             connectedRoomCode = code;
-            document.getElementById('connStatus').textContent = `Joining room ${code}...`;
-            subscribeToRoom(code);
-            setTimeout(() => {
+            joinBtn.textContent = 'Cancel';
+            joinBtn.classList.add('joining-state');
+            document.getElementById('connStatus').textContent = `Connecting to room ${code}...`;
+
+            // Wait for exact subscription ACK before firing JOIN, then retry every 700ms until connected
+            subscribeToRoom(code, () => {
                 publishMessage({ type: 'JOIN' });
-            }, 250);
+                let attempts = 0;
+                joinRetryTimer = setInterval(() => {
+                    attempts++;
+                    if (isConnected) {
+                        stopJoinRetry();
+                        return;
+                    }
+                    if (attempts > 18) {
+                        stopJoinRetry();
+                        subscribeToRoom(myRoomCode);
+                        document.getElementById('connStatus').innerHTML =
+                            `<span style="color:#f87171;">Room ${code} not responding. Check code & try again.</span>`;
+                        return;
+                    }
+                    publishMessage({ type: 'JOIN' });
+                }, 700);
+            });
         }
 
         function launchOnlineMatch(assignedSymbol) {
+            stopJoinRetry();
             scores = { p1: 0, p2: 0, d: 0 };
             updateScoreUI();
             document.getElementById('labelP1').textContent = 'You';
@@ -1143,6 +1224,7 @@
         }
 
         function leaveOnlineRoom() {
+            stopJoinRetry();
             if (isConnected) {
                 publishMessage({ type: 'LEAVE' });
             }
@@ -1159,6 +1241,7 @@
         }
 
         function handleOpponentLeft() {
+            stopJoinRetry();
             isConnected = false;
             gameActive = false;
             connectedRoomCode = '';
@@ -1292,9 +1375,7 @@
             svg.classList.remove('hidden');
         }
 
-        // Dynamic Minimax that works whether AI is 'X' (1st) or 'O' (2nd)
         function getBestMoveMinimax(aiSym, humanSym) {
-            // Fast optimal opener if board is completely empty (when AI is X)
             if (board.every(c => c === '')) {
                 const openers = [0, 2, 4, 6, 8];
                 return openers[Math.floor(Math.random() * openers.length)];
@@ -1386,7 +1467,7 @@
 
         function resetBoardState() {
             board = ['', '', '', '', '', '', '', '', ''];
-            currentTurnSymbol = 'X'; // X always starts 1st
+            currentTurnSymbol = 'X';
             gameActive = true;
             isAITurn = false;
             document.getElementById('winStrikeSvg').classList.add('hidden');
