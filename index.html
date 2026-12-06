@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Tic Tac Toe</title>
+    <title>Tic Tac Toe - SP</title>
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -56,7 +56,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 22px;
+            margin-bottom: 24px;
             min-height: 38px;
         }
 
@@ -69,15 +69,16 @@
         .brand-mark {
             display: flex;
             align-items: center;
-            gap: 4px;
+            gap: 5px;
             font-weight: 800;
-            font-size: 1.15rem;
+            font-size: 1.08rem;
             letter-spacing: -0.02em;
         }
 
         .brand-mark .x-dot { color: var(--x-white); }
         .brand-mark .slash { color: var(--grid-red); }
         .brand-mark .o-dot { color: var(--o-blue); }
+        .brand-mark .sp-tag { color: var(--o-blue); }
 
         .room-pill-badge {
             background: rgba(56, 189, 248, 0.12);
@@ -118,19 +119,13 @@
         /* ================= VIEW 1: HOME MENU ================= */
         .menu-hero {
             text-align: center;
-            margin-bottom: 24px;
+            margin-bottom: 22px;
         }
 
         .menu-hero h1 {
-            font-size: 1.7rem;
+            font-size: 1.65rem;
             font-weight: 800;
             letter-spacing: -0.03em;
-            margin-bottom: 6px;
-        }
-
-        .menu-hero p {
-            font-size: 0.86rem;
-            color: var(--text-secondary);
         }
 
         .mode-list {
@@ -143,7 +138,7 @@
             background: var(--bg-elevated);
             border: 1px solid var(--border-subtle);
             border-radius: 18px;
-            padding: 16px 18px;
+            padding: 15px 18px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -162,14 +157,8 @@
         }
 
         .mode-info h3 {
-            font-size: 1rem;
+            font-size: 1.02rem;
             font-weight: 700;
-            margin-bottom: 3px;
-        }
-
-        .mode-info span {
-            font-size: 0.8rem;
-            color: var(--text-secondary);
         }
 
         .mode-icon {
@@ -245,6 +234,16 @@
 
         .primary-btn:active {
             transform: scale(0.98);
+        }
+
+        .app-disclaimer {
+            margin-top: 20px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-subtle);
+            text-align: center;
+            font-size: 0.74rem;
+            line-height: 1.45;
+            color: var(--text-secondary);
         }
 
         /* ================= VIEW 2: ONLINE LOBBY ================= */
@@ -635,6 +634,7 @@
                 <div class="brand-mark">
                     <span class="x-dot">X</span><span class="slash">/</span><span class="o-dot">O</span>
                     <span>TIC TAC TOE</span>
+                    <span class="sp-tag">- SP</span>
                 </div>
             </div>
             <div class="room-pill-badge hidden" id="activeRoomBadge">ROOM 0000</div>
@@ -648,14 +648,12 @@
         <section id="viewMenu">
             <div class="menu-hero">
                 <h1>Choose Game Mode</h1>
-                <p>Select a mode to start playing</p>
             </div>
 
             <div class="mode-list">
                 <button class="mode-card" onclick="toggleAISetup()">
                     <div class="mode-info">
                         <h3>Solo vs Computer</h3>
-                        <span>Play against smart tactical AI</span>
                     </div>
                     <div class="mode-icon">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
@@ -676,7 +674,6 @@
                 <button class="mode-card" onclick="startGame('pvp')">
                     <div class="mode-info">
                         <h3>Pass & Play</h3>
-                        <span>Two players on the same device</span>
                     </div>
                     <div class="mode-icon">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -686,13 +683,16 @@
                 <button class="mode-card online-card" onclick="openOnlineLobby()">
                     <div class="mode-info">
                         <h3>Online Multiplayer</h3>
-                        <span>Create a 4-digit room or join friend</span>
                     </div>
                     <div class="mode-icon">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                     </div>
                 </button>
             </div>
+
+            <footer class="app-disclaimer">
+                Disclaimer: Designed for casual entertainment only. Online rooms are temporary and no personal data is stored.
+            </footer>
         </section>
 
         <!-- ================= SECTION 2: ONLINE LOBBY ================= -->
@@ -807,7 +807,7 @@
     <script>
         // Core Game State
         let board = ['', '', '', '', '', '', '', '', ''];
-        let activeTurnOwner = 'p1'; // 'p1' or 'p2' — completely independent of X or O!
+        let activeTurnOwner = 'p1';
         let p1Symbol = 'X';
         let p2Symbol = 'O';
         let gameActive = true;
@@ -972,7 +972,6 @@
         }
 
         // ================= UNPREDICTABLE RANDOM ROUND SETUP =================
-        // Both Symbol (X/O) AND First Turn (p1/p2) are rolled independently every round!
         function generateRandomRoundConfig() {
             const p1GetsX = trueCoinFlip();
             const p1GoesFirst = trueCoinFlip();
@@ -1015,12 +1014,10 @@
         function scheduleAutomaticNextRound() {
             clearAutoRoundTimer();
             autoNextRoundTimer = setTimeout(() => {
-                // Stop if user left the game screen or disconnected
                 if (document.getElementById('viewGame').classList.contains('hidden')) return;
                 if (gameMode === 'online' && !isConnected) return;
 
                 if (gameMode === 'online') {
-                    // Host rolls the next random round and syncs both devices immediately
                     if (isRoomHost) {
                         const myCfg = generateRandomRoundConfig();
                         const guestCfg = {
@@ -1065,7 +1062,7 @@
             }
         }
 
-        // ================= ONLINE MULTIPLAYER (INSTANT FAST JOIN) =================
+        // ================= ONLINE MULTIPLAYER =================
         function generateFourDigitCode() {
             return Math.floor(1000 + Math.random() * 9000).toString();
         }
